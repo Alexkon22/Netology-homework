@@ -1,0 +1,17 @@
+---
+clickhouse:
+  hosts:
+    clickhouse-01:
+      ansible_host: 51.250.64.90
+vector:
+  hosts:
+    vector-01:
+      ansible_host: 10.0.10.8
+      ansible_ssh_common_args: '-o ProxyJump=alex@51.250.64.90'
+lighthouse:
+  hosts:
+    lighthouse-01:
+      ansible_host: 62.84.115.105
+all:
+  vars:
+    ansible_user: alex

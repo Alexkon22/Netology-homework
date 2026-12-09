@@ -1,0 +1,17 @@
+sources:
+  demo:
+    type: demo_logs
+    format: syslog
+    interval: 5
+
+sinks:
+  clickhouse:
+    type: clickhouse
+    inputs: [demo]
+    endpoint: "http://{{ hostvars['clickhouse-01']['ansible_default_ipv4']['address'] }}:8123"
+    database: logs
+    table: vector_logs
+    skip_unknown_fields: true
+    date_time_best_effort: true
+    healthcheck:
+      enabled: false

@@ -1,0 +1,142 @@
+---
+- name: Install Clickhouse
+  hosts: clickhouse
+  handlers:
+    - name: Start clickhouse service
+      become: true
+      ansible.builtin.service:
+        name: clickhouse-server
+        state: restarted
+  tasks:
+    - name: Download clickhouse packages
+      block:
+        - name: Get clickhouse distrib
+          ansible.builtin.get_url:
+            url: "https://packages.clickhouse.com/rpm/stable/{{ item }}-{{ clickhouse_version }}.noarch.rpm"
+            dest: "./{{ item }}-{{ clickhouse_version }}.rpm"
+            mode: "0644"
+          with_items: "{{ clickhouse_packages }}"
+      rescue:
+        - name: Get clickhouse distrib (x86_64)
+          ansible.builtin.get_url:
+            url: "https://packages.clickhouse.com/rpm/stable/clickhouse-common-static-{{ clickhouse_version }}.x86_64.rpm"
+            dest: "./clickhouse-common-static-{{ clickhouse_version }}.rpm"
+            mode: "0644"
+    - name: Install clickhouse packages
+      become: true
+      ansible.builtin.yum:
+        disable_gpg_check: true
+        name:
+          - clickhouse-common-static-{{ clickhouse_version }}.rpm
+          - clickhouse-client-{{ clickhouse_version }}.rpm
+          - clickhouse-server-{{ clickhouse_version }}.rpm
+      notify: Start clickhouse service
+    - name: Allow clickhouse to listen on network
+      become: true
+      ansible.builtin.template:
+        src: templates/clickhouse-listen.xml.j2
+        dest: /etc/clickhouse-server/config.d/listen.xml
+        mode: "0644"
+      notify: Start clickhouse service
+    - name: Flush handlers
+      ansible.builtin.meta: flush_handlers
+    - name: Ensure clickhouse is running and enabled
+      become: true
+      ansible.builtin.service:
+        name: clickhouse-server
+        state: started
+        enabled: true
+    - name: Wait for clickhouse to start
+      ansible.builtin.wait_for:
+        port: 9000
+        timeout: 60
+    - name: Create database
+      ansible.builtin.command: "clickhouse-client -q 'create database logs;'"
+      register: create_db
+      failed_when: create_db.rc != 0 and create_db.rc != 82
+      changed_when: create_db.rc == 0
+    - name: Create table for vector logs
+      ansible.builtin.command: >-
+        clickhouse-client -q "CREATE TABLE logs.vector_logs
+        (timestamp DateTime64(3), host String, message String)
+        ENGINE = MergeTree ORDER BY timestamp"
+      register: create_table
+      failed_when: create_table.rc != 0 and create_table.rc != 57
+      changed_when: create_table.rc == 0
+
+- name: Install Vector
+  hosts: vector
+  handlers:
+    - name: Restart vector service
+      become: true
+      ansible.builtin.service:
+        name: vector
+        state: restarted
+  tasks:
+    - name: Get vector distrib
+      ansible.builtin.get_url:
+        url: "https://packages.timber.io/vector/{{ vector_version }}/vector-{{ vector_version }}-1.x86_64.rpm"
+        timeout: 120
+        dest: "./vector-{{ vector_version }}.rpm"
+        mode: "0644"
+    - name: Install vector package
+      become: true
+      ansible.builtin.yum:
+        disable_gpg_check: true
+        name: "vector-{{ vector_version }}.rpm"
+      notify: Restart vector service
+    - name: Deploy vector config
+      become: true
+      ansible.builtin.template:
+        src: templates/vector.yaml.j2
+        dest: /etc/vector/vector.yaml
+        mode: "0644"
+      notify: Restart vector service
+    - name: Start vector service
+      become: true
+      ansible.builtin.service:
+        name: vector
+        state: started
+        enabled: true
+
+- name: Install LightHouse
+  hosts: lighthouse
+  handlers:
+    - name: Reload nginx
+      become: true
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+  tasks:
+    - name: Install nginx and unzip
+      become: true
+      ansible.builtin.yum:
+        name:
+          - nginx
+          - unzip
+        state: present
+    - name: Get lighthouse distrib
+      ansible.builtin.get_url:
+        url: "{{ lighthouse_url }}"
+        dest: /tmp/lighthouse.zip
+        mode: "0644"
+    - name: Unpack lighthouse
+      become: true
+      ansible.builtin.unarchive:
+        src: /tmp/lighthouse.zip
+        dest: /usr/share/nginx/html
+        remote_src: true
+        creates: "{{ lighthouse_dir }}/index.html"
+    - name: Deploy nginx config
+      become: true
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        mode: "0644"
+      notify: Reload nginx
+    - name: Start nginx service
+      become: true
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
