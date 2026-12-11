@@ -1,0 +1,15 @@
+---
+clickhouse_version: "22.3.3.44"
+# Роль по умолчанию слушает только localhost, добавляем все интерфейсы
+clickhouse_listen_host_custom:
+  - "0.0.0.0"
+# База, которую создаст роль
+clickhouse_dbs_custom:
+  - name: logs
+# В роли 1.13 эта переменная не задана для RHEL, задаём сами
+clickhouse_repo_key: "https://packages.clickhouse.com/rpm/stable/repodata/repomd.xml.key"
+clickhouse_networks_default:
+  - "::1"
+  - "127.0.0.1"
+  - "0.0.0.0/0"
+clickhouse_listen_host_default: []

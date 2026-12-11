@@ -1,0 +1,47 @@
+---
+- name: Install Clickhouse
+  hosts: clickhouse
+  pre_tasks:
+    - name: Ensure clickhouse repo installed
+      become: true
+      ansible.builtin.yum_repository:
+        name: clickhouse
+        file: clickhouse
+        description: "Clickhouse repo"
+        baseurl: "https://packages.clickhouse.com/rpm/stable/"
+        enabled: true
+        gpgcheck: true
+        gpgkey: "{{ clickhouse_repo_key }}"
+
+    - name: Install clickhouse packages without GPG check
+      become: true
+      ansible.builtin.dnf:
+        name:
+          - "clickhouse-client-{{ clickhouse_version }}"
+          - "clickhouse-server-{{ clickhouse_version }}"
+        state: present
+        disable_gpg_check: true
+  roles:
+    - clickhouse
+  tasks:
+    # Роль clickhouse создаёт базу logs (переменная clickhouse_dbs),
+    # но таблицы создавать не умеет, поэтому таблицу создаём отдельной задачей
+    - name: Create table for vector logs
+      become: true
+      ansible.builtin.command: >-
+        clickhouse-client -h 127.0.0.1 -q "CREATE TABLE logs.vector_logs
+        (timestamp DateTime64(3), host String, message String)
+        ENGINE = MergeTree ORDER BY timestamp"
+      register: create_table
+      failed_when: create_table.rc != 0 and create_table.rc != 57
+      changed_when: create_table.rc == 0
+
+- name: Install Vector
+  hosts: vector
+  roles:
+    - vector-role
+
+- name: Install LightHouse
+  hosts: lighthouse
+  roles:
+    - lighthouse-role
