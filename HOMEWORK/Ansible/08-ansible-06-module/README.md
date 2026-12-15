@@ -1,4 +1,4 @@
-# Кононенко Александр  Домашнее задание к занятию 6 «Создание собственных модулей»
+# Домашнее задание к занятию 6 «Создание собственных модулей»
 
 ## Ссылки
 
@@ -72,6 +72,10 @@ cat /tmp/test.txt
 Hello Netology
 ```
 
+Скриншот:
+
+![Шаг 4](../Zadaniye2/scrin/ans_1.png)
+
 </details>
 
 <details>
@@ -107,6 +111,10 @@ localhost                  : ok=1    changed=0    unreachable=0    failed=0    s
 cat /tmp/netology.txt
 Hello from my_own_module
 ```
+
+Скриншот:
+
+![Шаг 6](../Zadaniye2/scrin/ans_2.png)
 
 </details>
 
@@ -188,6 +196,10 @@ Installing 'my_own_namespace.yandex_cloud_elk:1.0.0' to '/root/.ansible/collecti
 my_own_namespace.yandex_cloud_elk:1.0.0 was installed successfully
 ```
 
+Скриншот:
+
+![Шаг 15](../Zadaniye2/scrin/ans_3.png)
+
 </details>
 
 <details>
@@ -221,5 +233,9 @@ localhost                  : ok=1    changed=0    unreachable=0    failed=0    s
 cat /tmp/collection_file.txt
 Hello from collection
 ```
+
+Скриншот:
+
+![Шаг 16](../Zadaniye2/scrin/ans_4.png)
 
 </details>
